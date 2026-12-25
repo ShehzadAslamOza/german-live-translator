@@ -1,0 +1,69 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>DE→EN Live Translator</title>
+<style>
+  :root { --bg:#fff; --fg:#1a202c; --muted:#5f6b7a; --line:#e3e8ef; --accent:#2b6cb0; --soft:#f4f7fb; --on:#38a169; --warn:#b45309; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1c2128; --fg:#e6edf3; --muted:#9aa7b4; --line:#30363d; --accent:#4f9bea; --soft:#242b33; --on:#3fb950; --warn:#f0b35a; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 320px; background: var(--bg); color: var(--fg); font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 14px; margin: 0; white-space: nowrap; }
+  .host { color: var(--muted); font-size: 12px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  main { padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; }
+  .big { width: 100%; padding: 11px; border-radius: 10px; border: 0; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; background: var(--accent); color: #fff; }
+  .big.on { background: var(--soft); color: var(--fg); border: 1px solid var(--line); }
+  .status { color: var(--muted); font-size: 12px; text-align: center; margin-top: -4px; }
+  .status.err { color: var(--warn); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; background: transparent; color: var(--fg); font: inherit; font-size: 12px; padding: 5px 9px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button.sel { background: var(--accent); color: #fff; }
+  select { font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+  label.chk { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
+  .tips { background: var(--soft); border-radius: 8px; padding: 8px 10px; color: var(--muted); font-size: 12px; }
+  .tips b { color: var(--fg); font-weight: 600; }
+  .tips div + div { margin-top: 3px; }
+  footer { display: flex; justify-content: space-between; padding: 10px 14px; border-top: 1px solid var(--line); }
+  a { color: var(--accent); cursor: pointer; text-decoration: none; }
+  .note { color: var(--warn); font-size: 12px; }
+</style>
+</head>
+<body>
+<header><h1>DE → EN Live Translator</h1><span class="host" id="host"></span></header>
+<main>
+  <div id="unavailable" class="note" hidden>This page can't be translated (browser-internal page).</div>
+  <div id="controls">
+    <button class="big" id="toggle">Translate this page</button>
+    <div class="status" id="status" style="margin-top:6px"></div>
+  </div>
+  <div class="row"><span>On this site</span>
+    <div class="seg" id="rule"><button data-v="">Auto</button><button data-v="always">Always</button><button data-v="never">Never</button></div>
+  </div>
+  <div class="row"><span>Engine</span>
+    <select id="engine">
+      <option value="google">Google (free, no key)</option>
+      <option value="gemini">Gemini (free key)</option>
+    </select>
+  </div>
+  <hr>
+  <label class="chk"><input type="checkbox" id="enabled"> Auto-translate German pages everywhere</label>
+  <label class="chk"><input type="checkbox" id="highlight"> Highlight translated text</label>
+  <label class="chk"><input type="checkbox" id="hoverOriginal"> Hover to see the German original</label>
+  <label class="chk"><input type="checkbox" id="clickToggle"> Click a line to switch it to German</label>
+  <label class="chk"><input type="checkbox" id="youtubeDual"> YouTube: German + English subtitles together</label>
+  <label class="chk"><input type="checkbox" id="lazy"> Only translate what's on screen (saves quota)</label>
+  <div class="tips">
+    <div><b>Select text</b> → click <b>Explain</b> to translate it properly and ask questions</div>
+    <div><b>Hover</b> translated text to see the German above it · <b>click</b> a line to switch it to German and back</div>
+    <div><b>Alt+Shift+T</b> start/stop · <b>Alt+Shift+E</b> explain selection</div>
+  </div>
+</main>
+<footer><a id="options">Settings &amp; Gemini key</a><a id="shortcuts">Change shortcuts</a></footer>
+<script src="defaults.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

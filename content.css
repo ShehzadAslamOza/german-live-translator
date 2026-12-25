@@ -1,0 +1,8 @@
+/* Tints use the CSS Custom Highlight API, so the page's DOM is never wrapped or restyled. */
+::highlight(gt-translated) {
+  background-color: rgba(255, 196, 0, 0.22);
+}
+/* Lines you clicked back to the German original */
+::highlight(gt-original) {
+  background-color: rgba(66, 153, 225, 0.22);
+}

@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>DE→EN Live Translator: Settings</title>
+<style>
+  :root { --bg:#f6f8fa; --card:#fff; --fg:#1a202c; --muted:#5f6b7a; --line:#e3e8ef; --accent:#2b6cb0; --ok:#2f855a; --warn:#b45309; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0d1117; --card:#1c2128; --fg:#e6edf3; --muted:#9aa7b4; --line:#30363d; --accent:#4f9bea; --ok:#3fb950; --warn:#f0b35a; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
+  h2 { font-size: 15px; margin: 0 0 4px; }
+  p.help { color: var(--muted); margin: 0 0 12px; font-size: 13px; }
+  label.field { display: block; font-weight: 600; font-size: 13px; margin: 12px 0 4px; }
+  input[type=password], input[type=text], select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg); font: inherit; }
+  .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+  button { font: inherit; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .msg { font-size: 13px; }
+  .msg.ok { color: var(--ok); } .msg.err { color: var(--warn); }
+  label.chk { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; cursor: pointer; }
+  label.chk small { display: block; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td { padding: 6px 4px; border-top: 1px solid var(--line); }
+  td:last-child { text-align: right; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>DE → EN Live Translator</h1>
+  <p class="sub">Everything here is free. Settings save automatically. Your Gemini key is stored only in this browser (<code>chrome.storage.local</code>) and sent only to Google.</p>
+
+  <section>
+    <h2>Page translator</h2>
+    <p class="help">Google Translate needs no key and handles whole pages quickly. Gemini can give more natural, context-aware translations, but the free tier has request limits, so it can fall behind on big or fast-changing pages.</p>
+    <select id="engine">
+      <option value="google">Google Translate (free, no key)</option>
+      <option value="gemini">Gemini (free API key)</option>
+    </select>
+  </section>
+
+  <section>
+    <h2>Gemini: explanations &amp; questions</h2>
+    <p class="help">Powers the <b>Explain</b> panel (idioms, tone, grammar, follow-up questions). Get a free key in about a minute: open <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>, sign in with a Google account, and click <b>Create API key</b>. No payment details needed.</p>
+    <label class="field" for="geminiKey">API key</label>
+    <input type="password" id="geminiKey" placeholder="AIza…" autocomplete="off">
+    <label class="field" for="explainModel">Model for Explain &amp; chat</label>
+    <input type="text" id="explainModel" list="gemini-models" spellcheck="false">
+    <label class="field" for="translateModel">Model for page translation (only if Gemini is the page translator)</label>
+    <input type="text" id="translateModel" list="gemini-models" spellcheck="false">
+    <datalist id="gemini-models">
+      <option value="gemini-3.8-flash">Best free model for explanations</option>
+      <option value="gemini-3.5-flash-lite">Fastest, highest free limits</option>
+      <option value="gemini-4-hydrogen">Newest, slower (thinks longer)</option>
+      <option value="gemini-3.6-flash">Previous Flash</option>
+    </datalist>
+    <div class="row"><button class="primary" id="saveGemini">Save &amp; test</button><span class="msg" id="geminiMsg"></span></div>
+    <p class="help" style="margin-top:12px">Free-tier note: Google may use free-tier requests to improve its products, so the German text you explain is sent to Google. If you hit a limit, wait a minute or switch to the faster model.</p>
+  </section>
+
+  <section>
+    <h2>Behaviour</h2>
+    <label class="chk"><input type="checkbox" id="enabled"><span>Auto-translate German pages everywhere<small>When off, translation only runs on sites set to “Always” or when you start it from the popup.</small></span></label>
+    <label class="chk"><input type="checkbox" id="lazy"><span>Only translate what's on or near the screen<small>More text gets translated as you scroll. Saves API quota on long pages.</small></span></label>
+    <label class="chk"><input type="checkbox" id="highlight"><span>Highlight translated text<small>Light yellow tint, so you can see what was machine-translated. Lines you click back to German get a light blue tint.</small></span></label>
+    <label class="chk"><input type="checkbox" id="hoverOriginal"><span>Hover to see the German original<small>Shows the original sentence just above the line you're pointing at. (Hold ⌥ Option / Alt to see it instantly even when this is off.)</small></span></label>
+    <label class="chk"><input type="checkbox" id="clickToggle"><span>Click a translated line to switch it to German<small>Click again to switch back. Links and buttons still work normally.</small></span></label>
+    <label class="chk"><input type="checkbox" id="translateAttributes"><span>Translate placeholders, tooltips, image alt text and button labels</span></label>
+    <label class="chk"><input type="checkbox" id="respectNoTranslate"><span>Respect “do not translate” markers<small>Off by default: many sites mark whole sections <code>translate="no"</code>, which is a common reason Google Translate skips parts of a page.</small></span></label>
+    <label class="chk"><input type="checkbox" id="showPill"><span>Show the floating on/off button on German pages</span></label>
+  </section>
+
+  <section>
+    <h2>YouTube</h2>
+    <label class="chk"><input type="checkbox" id="youtubeDual"><span>Show German and English subtitles together<small>On videos with German captions. The CC button turns them on and off. You can select subtitle text to use Explain.</small></span></label>
+    <label class="chk"><input type="checkbox" id="youtubeNativeEnglish"><span>Use the video's own English subtitles when it has them<small>Otherwise (or when this is off) the extension translates the German subtitles itself.</small></span></label>
+  </section>
+
+  <section>
+    <h2>Site rules</h2>
+    <p class="help">Set these from the popup on any site.</p>
+    <table id="rules"></table>
+  </section>
+</div>
+<script src="defaults.js"></script>
+<script src="options.js"></script>
+</body>
+</html>
