@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>DE→EN Live Translator</title>
+<title>German ⇄ English Live Translator</title>
 <style>
   :root { --bg:#fff; --fg:#1a202c; --muted:#5f6b7a; --line:#e3e8ef; --accent:#2b6cb0; --soft:#f4f7fb; --on:#38a169; --warn:#b45309; }
   @media (prefers-color-scheme: dark) { :root { --bg:#1c2128; --fg:#e6edf3; --muted:#9aa7b4; --line:#30363d; --accent:#4f9bea; --soft:#242b33; --on:#3fb950; --warn:#f0b35a; } }
@@ -33,12 +33,15 @@
 </style>
 </head>
 <body>
-<header><h1>DE → EN Live Translator</h1><span class="host" id="host"></span></header>
+<header><h1>German ⇄ English</h1><span class="host" id="host"></span></header>
 <main>
   <div id="unavailable" class="note" hidden>This page can't be translated (browser-internal page).</div>
   <div id="controls">
     <button class="big" id="toggle">Translate this page</button>
     <div class="status" id="status" style="margin-top:6px"></div>
+  </div>
+  <div class="row"><span>Translate</span>
+    <div class="seg" id="direction"><button data-v="de-en" title="German → English">DE → EN</button><button data-v="en-de" title="English → German">EN → DE</button></div>
   </div>
   <div class="row"><span>On this site</span>
     <div class="seg" id="rule"><button data-v="">Auto</button><button data-v="always">Always</button><button data-v="never">Never</button></div>
@@ -50,15 +53,16 @@
     </select>
   </div>
   <hr>
-  <label class="chk"><input type="checkbox" id="enabled"> Auto-translate German pages everywhere</label>
+  <label class="chk"><input type="checkbox" id="enabled"> <span>Auto-translate <span class="srcname">German</span> pages everywhere</span></label>
   <label class="chk"><input type="checkbox" id="highlight"> Highlight translated text</label>
-  <label class="chk"><input type="checkbox" id="hoverOriginal"> Hover to see the German original</label>
-  <label class="chk"><input type="checkbox" id="clickToggle"> Click a line to switch it to German</label>
+  <label class="chk"><input type="checkbox" id="hoverOriginal"> Hover to see the original</label>
+  <label class="chk"><input type="checkbox" id="clickToggle"> Click a line to switch it to the original</label>
+  <label class="chk"><input type="checkbox" id="linkToggle"> …also on links (⌥/Alt-click opens the link)</label>
   <label class="chk"><input type="checkbox" id="youtubeDual"> YouTube: German + English subtitles together</label>
   <label class="chk"><input type="checkbox" id="lazy"> Only translate what's on screen (saves quota)</label>
   <div class="tips">
     <div><b>Select text</b> → click <b>Explain</b> to translate it properly and ask questions</div>
-    <div><b>Hover</b> translated text to see the German above it · <b>click</b> a line to switch it to German and back</div>
+    <div><b>Hover</b> translated text to see the original above it · <b>click</b> a line (or link) to switch it to the original and back · <b>⌥/Alt-click</b> a link to open it</div>
     <div><b>Alt+Shift+T</b> start/stop · <b>Alt+Shift+E</b> explain selection</div>
   </div>
 </main>

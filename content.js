@@ -11,7 +11,12 @@
   // ------------------------------------------------------------------ state
   let settings = { ...GT_DEFAULTS };
   let active = false;
-  let pageGerman = false;
+  let pageSrc = false; // page is mainly in the source language
+  const LANG_NAME = { de: "German", en: "English" };
+  let SRC = "de", TGT = "en"; // translation direction (settings.direction)
+  function setDirection() {
+    [SRC, TGT] = settings.direction === "en-de" ? ["en", "de"] : ["de", "en"];
+  }
   let lastError = null;
 
   let textRecs = new WeakMap(); // Text -> {orig, trans}
@@ -53,22 +58,24 @@
   }
 
   async function detectPageLanguage() {
-    if ((document.documentElement.lang || "").toLowerCase().startsWith("de")) return (pageGerman = true);
+    const want = SRC;
+    if ((document.documentElement.lang || "").toLowerCase().startsWith(want)) return (pageSrc = true);
     const sample = (document.body?.innerText || "").slice(0, 6000);
-    let de = false;
+    let yes = false;
     try {
       const r = await chrome.i18n.detectLanguage(sample);
-      de = !!r?.languages?.some((l) => l.language === "de" && l.percentage >= 25);
+      yes = !!r?.languages?.some((l) => l.language === want && l.percentage >= 25);
     } catch {}
-    if (!de) {
+    if (!yes) {
       let d = 0, e = 0;
       for (const w of sample.toLowerCase().match(/\p{L}+/gu) || []) {
         if (DE_WORDS.has(w)) d++;
         if (EN_WORDS.has(w)) e++;
       }
-      de = d > 15 && d > e;
+      yes = want === "de" ? d > 15 && d > e : e > 15 && e > d;
     }
-    return (pageGerman = de);
+    if (want !== SRC) return false; // direction changed meanwhile
+    return (pageSrc = yes);
   }
 
   function topHost() {
@@ -307,8 +314,8 @@
         if (u) {
           if (localCache.has(u.source)) { if (!applyUnit(u, localCache.get(u.source))) fallbackUnit(u); continue; }
           const lang = classify(u.plain);
-          if (lang === "en") { u.entries.forEach((e) => e.node && markDone({ node: e.node }, e.node.nodeValue)); continue; }
-          if (lang === "unknown" && !pageGerman) continue;
+          if (lang === TGT) { u.entries.forEach((e) => e.node && markDone({ node: e.node }, e.node.nodeValue)); continue; }
+          if (lang === "unknown" && !pageSrc) continue;
           if (!unitGroups.has(u.source)) unitGroups.set(u.source, []);
           unitGroups.get(u.source).push(u);
           continue;
@@ -317,8 +324,8 @@
 
       if (localCache.has(core)) { apply(it, v, localCache.get(core)); continue; }
       const lang = classify(core);
-      if (lang === "en") { markDone(it, v); continue; }
-      if (lang === "unknown" && !pageGerman) continue; // not marked done: reconsidered if the page turns out German
+      if (lang === TGT) { markDone(it, v); continue; }
+      if (lang === "unknown" && !pageSrc) continue; // not marked done: reconsidered if the page turns out German
       if (!groups.has(core)) groups.set(core, []);
       groups.get(core).push(it);
     }
@@ -331,7 +338,7 @@
 
     await pool(jobs, settings.engine === "gemini" ? 1 : 3, async ({ batch, markup }) => {
       if (!active) return;
-      const resp = await send({ type: "translate", texts: batch, markup, source: pageGerman ? "de" : "auto", pageTitle: document.title });
+      const resp = await send({ type: "translate", texts: batch, markup, source: pageSrc ? SRC : "auto", target: TGT, pageTitle: document.title });
       if (!active) return;
       if (!resp?.ok) {
         lastError = resp?.error || "Translation failed";
@@ -344,11 +351,11 @@
         const c = batch[i];
         if (markup) {
           const plainOut = r?.text ? norm(r.text.replace(/<\/?a\d+>/g, "")) : "";
-          const same = !r || !r.text || (r.lang && r.lang.startsWith("en")) || plainOut === unitGroups.get(c)[0].plain;
+          const same = !r || !r.text || (r.lang && r.lang.startsWith(TGT)) || plainOut === unitGroups.get(c)[0].plain;
           localCache.set(c, same ? null : r.text);
           for (const u of unitGroups.get(c)) if (unitIntact(u) && !applyUnit(u, localCache.get(c))) fallbackUnit(u);
         } else {
-          const same = !r || !r.text || (r.lang && r.lang.startsWith("en")) || norm(r.text) === c;
+          const same = !r || !r.text || (r.lang && r.lang.startsWith(TGT)) || norm(r.text) === c;
           localCache.set(c, same ? null : r.text);
           for (const it of groups.get(c)) {
             const v = getValue(it);
@@ -561,16 +568,16 @@
     if (active) return;
     active = true;
     observedRoots = new WeakSet();
-    if (!pageGerman) await detectPageLanguage();
+    if (!pageSrc) await detectPageLanguage();
     if (!active) return;
     observeRoot(document);
     scan(document.documentElement);
     syncHighlight();
     updateStatus();
-    if (!pageGerman) {
+    if (!pageSrc) {
       // Single-page apps often load their content late. Check again.
       setTimeout(async () => {
-        if (active && !pageGerman && (await detectPageLanguage()) && active) scan(document.documentElement);
+        if (active && !pageSrc && (await detectPageLanguage()) && active) scan(document.documentElement);
       }, 4000);
     }
   }
@@ -689,13 +696,13 @@
       ui = uiHost.attachShadow({ mode: "closed" });
       ui.innerHTML = `<style>${UI_CSS}</style>
         <div class="wrap">
-          <button class="pill" hidden title="Click to start/stop translating (Alt+Shift+T)"><span class="dot"></span><span class="pname">DE → EN</span><span class="count"></span></button>
+          <button class="pill" hidden title="Click to start/stop translating (Alt+Shift+T)"><span class="dot"></span><span class="pname"></span><span class="count"></span></button>
           <div class="bubble" hidden><button class="b-explain" title="Translate & explain (Alt+Shift+E)">Explain</button></div>
-          <div class="tip" hidden><div class="label"><span class="tiplabel">German original</span><i class="tiphint"></i></div><div class="tiptext"></div></div>
+          <div class="tip" hidden><div class="label"><span class="tiplabel"></span><i class="tiphint"></i></div><div class="tiptext"></div></div>
           <aside class="panel" hidden>
             <header><span>Translate &amp; explain</span><button class="close" title="Close (Esc)">×</button></header>
             <div class="body">
-              <div class="card"><div class="label">German</div><div class="de"></div></div>
+              <div class="card"><div class="label srcname"></div><div class="de"></div></div>
               <div class="card"><div class="label">Translation <span class="engine"></span></div><div class="en"></div></div>
               <div class="thread"></div>
             </div>
@@ -747,14 +754,15 @@
     if (!IS_TOP) return;
     send({ type: "status", active });
     const count = translatedCount();
-    const show = settings.showPill && (pageGerman || count > 0);
+    const show = settings.showPill && (pageSrc || count > 0);
     if (!show && !uiHost) return;
     ensureUI();
     const pill = $(".pill");
     pill.hidden = !show;
     pill.classList.toggle("on", active);
     pill.classList.toggle("err", !!lastError);
-    $(".pname").textContent = active ? "DE → EN" : "DE → EN (paused)";
+    const dir = `${SRC.toUpperCase()} → ${TGT.toUpperCase()}`;
+    $(".pname").textContent = active ? dir : `${dir} (paused)`;
     $(".count").textContent = active && count ? String(count) : "";
     pill.title = lastError ? `Error: ${lastError}` : active ? "Translating live. Click to pause (Alt+Shift+T)" : "Paused. Click to translate (Alt+Shift+T)";
   }
@@ -819,11 +827,18 @@
     ensureUI();
     const wantOrig = !hit.showingOrig;
     const text = blockText(hit.block, wantOrig) || norm(wantOrig ? hit.rec.orig : hit.rec.trans);
-    $(".tiplabel").textContent = wantOrig ? "German original" : "English translation";
-    $(".tiphint").textContent = settings.clickToggle ? (wantOrig ? "click to show German here" : "click for English") : "";
+    $(".tiplabel").textContent = wantOrig ? `${LANG_NAME[SRC]} original` : `${LANG_NAME[TGT]} translation`;
+    $(".tiphint").textContent = tipHint(hit, wantOrig);
     $(".tiptext").textContent = text;
     $(".tip").hidden = false;
     positionTip(hit);
+  }
+
+  function tipHint(hit, wantOrig) {
+    if (!settings.clickToggle) return "";
+    const what = wantOrig ? `show ${LANG_NAME[SRC]} here` : `show ${LANG_NAME[TGT]}`;
+    if (!linkOf(hit.node.parentElement)) return `click to ${what}`;
+    return settings.linkToggle ? `click to ${what} · ⌥/Alt-click opens link` : `⌥/Alt-click to ${what}`;
   }
 
   function positionTip(hit) {
@@ -865,14 +880,38 @@
   }
 
   // Single click toggles; wait briefly so double-click (select a word) doesn't toggle.
+  // Translated links: a plain click shows the original instead of following the link (⌥/Alt-click opens it);
+  // with "linkToggle" off it's the other way round. Cmd/Ctrl/Shift-click always behave normally.
+  const LINKS = "a[href],[role=link]";
+  const linkOf = (el) => el?.closest?.(INTERACTIVE)?.matches(LINKS) ? el.closest(INTERACTIVE) : null;
   let clickTimer = 0;
-  document.addEventListener("click", (e) => {
+  window.addEventListener("click", (e) => {
+    if (!e.isTrusted) return; // our own link.click() below
     clearTimeout(clickTimer);
-    if (!active || !settings.clickToggle || e.button !== 0 || e.detail > 1) return;
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || inUI(e)) return;
-    if (e.target instanceof Element && e.target.closest(INTERACTIVE)) return;
+    if (!active || !settings.clickToggle || e.button !== 0) return;
+    if (e.ctrlKey || e.metaKey || e.shiftKey || inUI(e)) return;
+    const el = e.target instanceof Element ? e.target : null;
+    const inter = el?.closest(INTERACTIVE);
+    const link = inter && inter.matches(LINKS) ? inter : null;
+    if (inter && !link) return; // buttons, inputs… keep working
+    if (!link && e.altKey) return;
     const hit = textAt(e.clientX, e.clientY);
     if (!hit) return;
+    if (link) {
+      const toggle = !!settings.linkToggle !== e.altKey;
+      if (!toggle) {
+        if (e.altKey) {
+          // Alt-click would download the link in Chrome: open it normally instead.
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          link.click();
+        }
+        return;
+      }
+      e.preventDefault(); // don't follow the link (also stops the site's own router)
+      e.stopImmediatePropagation();
+    }
+    if (e.detail > 1) return;
     clickTimer = setTimeout(() => {
       const sel = getSelection();
       if (sel && !sel.isCollapsed) return; // the user was selecting text
@@ -880,7 +919,7 @@
       const again = textAt(e.clientX, e.clientY);
       if (again) { tipKey = null; showTip(again); } else hideTip();
     }, 230);
-  });
+  }, true);
 
   // ---- selection bubble
   let lastSelection = null;
@@ -890,7 +929,7 @@
       const sel = getSelection();
       const text = sel && !sel.isCollapsed ? sel.toString().trim() : "";
       if (!text || text.length > 4000 || !hasLetter(text)) return hideBubble();
-      if (!active && !pageGerman && classify(text) !== "de") return hideBubble();
+      if (!active && !pageSrc && classify(text) !== SRC) return hideBubble();
       lastSelection = selectionInfo();
       if (!lastSelection) return hideBubble();
       const rect = sel.getRangeAt(0).getBoundingClientRect();
@@ -965,12 +1004,13 @@
     closePanel();
     conversation = [];
     $(".panel").hidden = false;
+    $(".srcname").textContent = LANG_NAME[SRC];
     $(".de").textContent = info.orig;
     $(".en").textContent = "Translating…";
     $(".engine").textContent = `· ${{ google: "Google", gemini: "Gemini" }[settings.engine] || settings.engine}`;
     $(".thread").innerHTML = "";
 
-    const tr = send({ type: "translate", texts: [info.orig], source: "de", pageTitle: document.title }).then((r) => {
+    const tr = send({ type: "translate", texts: [info.orig], source: SRC, target: TGT, pageTitle: document.title }).then((r) => {
       $(".en").textContent = r?.ok ? r.results[0].text : `⚠ ${r?.error || "Translation failed"}`;
       return r?.ok ? r.results[0].text : "";
     });
@@ -989,7 +1029,7 @@
     $("textarea").disabled = false;
     $("form button").disabled = false;
     const machine = await tr;
-    let prompt = `German text from the web page "${document.title}" (${topHost()}):\n"""\n${info.orig}\n"""\n`;
+    let prompt = `${LANG_NAME[SRC]} text from the web page "${document.title}" (${topHost()}):\n"""\n${info.orig}\n"""\n`;
     if (info.context) prompt += `\nSurrounding text on the page, for context:\n"""\n${info.context}\n"""\n`;
     if (machine) prompt += `\nMachine translation shown to me: "${machine}"\n`;
     prompt += `\nTranslate it properly and explain what it means.`;
@@ -1032,7 +1072,7 @@
         finish();
       }
     });
-    port.postMessage({ messages: conversation });
+    port.postMessage({ messages: conversation, direction: settings.direction });
     function finish() {
       chatBusy = false;
       $("form button").disabled = false;
@@ -1088,7 +1128,7 @@
     switch (msg.type) {
       case "get-status":
         if (!IS_TOP) return;
-        sendResponse({ active, count: translatedCount(), pageGerman, host: topHost(), error: lastError });
+        sendResponse({ active, count: translatedCount(), pageSrc, src: SRC, tgt: TGT, host: topHost(), error: lastError });
         return;
       case "set-active":
         msg.active ? start() : stop();
@@ -1110,6 +1150,14 @@
     for (const k of Object.keys(changes)) settings[k] = changes[k].newValue ?? GT_DEFAULTS[k];
     if (!GT_ENGINES.includes(settings.engine)) settings.engine = "google";
     if (changes.hoverOriginal && !settings.hoverOriginal) hideTip();
+    if (changes.direction) {
+      setDirection();
+      localCache.clear();
+      pageSrc = false;
+      hideTip();
+      if (active) return restart();
+      return detectPageLanguage().then(() => (shouldAutoStart() ? start() : updateStatus()));
+    }
     if (changes.siteRules || changes.enabled) {
       const want = shouldAutoStart();
       if (want !== active) return want ? start() : stop();
@@ -1128,6 +1176,7 @@
       settings = await chrome.storage.sync.get(GT_DEFAULTS);
       if (!GT_ENGINES.includes(settings.engine)) settings.engine = "google";
     } catch {}
+    setDirection();
     await detectPageLanguage();
     if (shouldAutoStart()) start();
     else updateStatus();

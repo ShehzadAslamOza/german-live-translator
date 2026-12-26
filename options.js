@@ -1,10 +1,11 @@
 const $ = (id) => document.getElementById(id);
-const BOOLS = ["enabled", "lazy", "highlight", "hoverOriginal", "clickToggle", "translateAttributes", "respectNoTranslate", "showPill", "youtubeDual", "youtubeNativeEnglish"];
+const BOOLS = ["enabled", "lazy", "highlight", "hoverOriginal", "clickToggle", "linkToggle", "translateAttributes", "respectNoTranslate", "showPill", "youtubeDual", "youtubeNativeEnglish"];
 
 async function load() {
   const s = await chrome.storage.sync.get(GT_DEFAULTS);
   const k = await chrome.storage.local.get(GT_SECRET_DEFAULTS);
   $("engine").value = GT_ENGINES.includes(s.engine) ? s.engine : "google";
+  $("direction").value = s.direction === "en-de" ? "en-de" : "de-en";
   $("explainModel").value = s.explainModel;
   $("translateModel").value = s.translateModel;
   $("geminiKey").value = k.geminiKey;
@@ -42,6 +43,7 @@ function setMsg(id, ok, text) {
 }
 
 $("engine").addEventListener("change", (e) => chrome.storage.sync.set({ engine: e.target.value }));
+$("direction").addEventListener("change", (e) => chrome.storage.sync.set({ direction: e.target.value }));
 for (const id of ["explainModel", "translateModel"]) {
   $(id).addEventListener("change", (e) => chrome.storage.sync.set({ [id]: e.target.value.trim() || GT_DEFAULTS[id] }));
 }

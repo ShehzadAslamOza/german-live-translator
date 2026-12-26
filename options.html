@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>DE→EN Live Translator: Settings</title>
+<title>German ⇄ English Live Translator: Settings</title>
 <style>
   :root { --bg:#f6f8fa; --card:#fff; --fg:#1a202c; --muted:#5f6b7a; --line:#e3e8ef; --accent:#2b6cb0; --ok:#2f855a; --warn:#b45309; }
   @media (prefers-color-scheme: dark) { :root { --bg:#0d1117; --card:#1c2128; --fg:#e6edf3; --muted:#9aa7b4; --line:#30363d; --accent:#4f9bea; --ok:#3fb950; --warn:#f0b35a; } }
@@ -31,7 +31,7 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>DE → EN Live Translator</h1>
+  <h1>German ⇄ English Live Translator</h1>
   <p class="sub">Everything here is free. Settings save automatically. Your Gemini key is stored only in this browser (<code>chrome.storage.local</code>) and sent only to Google.</p>
 
   <section>
@@ -59,19 +59,22 @@
       <option value="gemini-3.6-flash">Previous Flash</option>
     </datalist>
     <div class="row"><button class="primary" id="saveGemini">Save &amp; test</button><span class="msg" id="geminiMsg"></span></div>
-    <p class="help" style="margin-top:12px">Free-tier note: Google may use free-tier requests to improve its products, so the German text you explain is sent to Google. If you hit a limit, wait a minute or switch to the faster model.</p>
+    <p class="help" style="margin-top:12px">Free-tier note: Google may use free-tier requests to improve its products, so the text you explain is sent to Google. If you hit a limit, wait a minute or switch to the faster model.</p>
   </section>
 
   <section>
     <h2>Behaviour</h2>
-    <label class="chk"><input type="checkbox" id="enabled"><span>Auto-translate German pages everywhere<small>When off, translation only runs on sites set to “Always” or when you start it from the popup.</small></span></label>
+    <div class="row" style="margin-bottom:10px"><label for="direction">Translate</label>
+      <select id="direction"><option value="de-en">German → English</option><option value="en-de">English → German</option></select></div>
+    <label class="chk"><input type="checkbox" id="enabled"><span>Auto-translate pages in the source language everywhere<small>With English → German this means every English page. When off, translation only runs on sites set to “Always” or when you start it from the popup.</small></span></label>
     <label class="chk"><input type="checkbox" id="lazy"><span>Only translate what's on or near the screen<small>More text gets translated as you scroll. Saves API quota on long pages.</small></span></label>
-    <label class="chk"><input type="checkbox" id="highlight"><span>Highlight translated text<small>Light yellow tint, so you can see what was machine-translated. Lines you click back to German get a light blue tint.</small></span></label>
-    <label class="chk"><input type="checkbox" id="hoverOriginal"><span>Hover to see the German original<small>Shows the original sentence just above the line you're pointing at. (Hold ⌥ Option / Alt to see it instantly even when this is off.)</small></span></label>
-    <label class="chk"><input type="checkbox" id="clickToggle"><span>Click a translated line to switch it to German<small>Click again to switch back. Links and buttons still work normally.</small></span></label>
+    <label class="chk"><input type="checkbox" id="highlight"><span>Highlight translated text<small>Light yellow tint, so you can see what was machine-translated. Lines you click back to the original get a light blue tint.</small></span></label>
+    <label class="chk"><input type="checkbox" id="hoverOriginal"><span>Hover to see the original<small>Shows the original sentence just above the line you're pointing at. (Hold ⌥ Option / Alt to see it instantly even when this is off.)</small></span></label>
+    <label class="chk"><input type="checkbox" id="clickToggle"><span>Click a translated line to switch it to the original<small>Click again to switch back. Buttons and form fields still work normally.</small></span></label>
+    <label class="chk"><input type="checkbox" id="linkToggle"><span>…also when the line is a link<small>Click a translated link to see the original; ⌥ Option / Alt-click (or ⌘/Ctrl-click for a new tab) opens it. When off, links open normally and ⌥ Option / Alt-click shows the original.</small></span></label>
     <label class="chk"><input type="checkbox" id="translateAttributes"><span>Translate placeholders, tooltips, image alt text and button labels</span></label>
     <label class="chk"><input type="checkbox" id="respectNoTranslate"><span>Respect “do not translate” markers<small>Off by default: many sites mark whole sections <code>translate="no"</code>, which is a common reason Google Translate skips parts of a page.</small></span></label>
-    <label class="chk"><input type="checkbox" id="showPill"><span>Show the floating on/off button on German pages</span></label>
+    <label class="chk"><input type="checkbox" id="showPill"><span>Show the floating on/off button</span></label>
   </section>
 
   <section>

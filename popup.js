@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
 let tab, status, settings, host;
+const NAME = { de: "German", en: "English" };
 
 function sendToTab(msg, opts = { frameId: 0 }) {
   return chrome.tabs.sendMessage(tab.id, msg, opts).catch(() => null);
@@ -32,10 +33,14 @@ function render() {
     st.textContent = status.error
       ? `⚠ ${status.error}`
       : status.active
-        ? `Translating live · ${status.count} piece${status.count === 1 ? "" : "s"} translated${status.pageGerman ? "" : " · page isn't mainly German"}`
-        : status.pageGerman ? "German page detected · paused" : "Paused";
+        ? `Translating live · ${status.count} piece${status.count === 1 ? "" : "s"} translated${status.pageSrc ? "" : ` · page isn't mainly ${NAME[status.src] || "German"}`}`
+        : status.pageSrc ? `${NAME[status.src] || "German"} page detected · paused` : "Paused";
   }
   const rule = settings.siteRules[host] || "";
+  document.querySelectorAll("#direction button").forEach((b) => b.classList.toggle("sel", b.dataset.v === settings.direction));
+  document.querySelectorAll(".srcname").forEach((el) => (el.textContent = settings.direction === "en-de" ? "English" : "German"));
+  $("linkToggle").checked = settings.linkToggle;
+  $("linkToggle").disabled = !settings.clickToggle;
   document.querySelectorAll("#rule button").forEach((b) => b.classList.toggle("sel", b.dataset.v === rule));
   $("engine").value = settings.engine;
   $("enabled").checked = settings.enabled;
@@ -75,16 +80,25 @@ document.querySelectorAll("#rule button").forEach((b) =>
   })
 );
 
+document.querySelectorAll("#direction button").forEach((b) =>
+  b.addEventListener("click", async () => {
+    settings.direction = b.dataset.v;
+    await chrome.storage.sync.set({ direction: settings.direction });
+    render();
+  })
+);
+
 $("engine").addEventListener("change", async (e) => {
   settings.engine = e.target.value;
   await chrome.storage.sync.set({ engine: settings.engine });
   if (settings.engine === "gemini" && !(await chrome.storage.local.get(GT_SECRET_DEFAULTS)).geminiKey) chrome.runtime.openOptionsPage();
 });
 
-for (const id of ["enabled", "highlight", "lazy", "hoverOriginal", "clickToggle", "youtubeDual"]) {
+for (const id of ["enabled", "highlight", "lazy", "hoverOriginal", "clickToggle", "linkToggle", "youtubeDual"]) {
   $(id).addEventListener("change", (e) => {
     settings[id] = e.target.checked;
     chrome.storage.sync.set({ [id]: e.target.checked });
+    render();
   });
 }
 

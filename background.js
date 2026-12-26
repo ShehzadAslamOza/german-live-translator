@@ -13,7 +13,7 @@ async function getSettings() {
 }
 
 // ---------------------------------------------------------------- cache
-const cache = new Map(); // `${engine}|${source}|${text}` -> {text, lang}
+const cache = new Map(); // `${engine}|${source}>${target}|${text}` -> {text, lang}
 const CACHE_MAX = 20000;
 function cachePut(k, v) {
   cache.set(k, v);
@@ -21,10 +21,10 @@ function cachePut(k, v) {
 }
 
 // ---------------------------------------------------------------- Google (free, no key)
-async function googleTranslate(texts, source = "auto") {
+async function googleTranslate(texts, source = "auto", target = "en") {
   const body = new URLSearchParams();
   texts.forEach((t) => body.append("q", t));
-  const res = await fetch(`https://translate.googleapis.com/translate_a/t?client=gtx&sl=${source}&tl=en`, {
+  const res = await fetch(`https://translate.googleapis.com/translate_a/t?client=gtx&sl=${source}&tl=${target}`, {
     method: "POST",
     body
   });
@@ -75,17 +75,19 @@ function geminiText(data) {
   return text;
 }
 
-const TRANSLATE_SYSTEM = `You are a professional German-to-English translator for web pages.
+const LANG_NAME = { de: "German", en: "English" };
+const translateSystem = (from, to) => `You are a professional ${from}-to-${to} translator for web pages.
 You receive a JSON object with the page title and an ordered list of text fragments taken from one page (labels, buttons, headings, sentences).
-Translate every German fragment into natural, idiomatic English that fits the page's context, using neighbouring fragments to resolve ambiguity. Render idioms by meaning, not word for word.
-Leave fragments that are already English, plus names, brands, code, numbers and URLs, unchanged.
-Some fragments contain numbered markers like <a0>…</a0>, which wrap words that are bold or linked on the page. Keep every marker exactly once, in ascending order (a0 before a1…), wrapped around the English words that correspond to the German words it wrapped; keep &amp; &lt; &gt; escapes as they are.
+Translate every ${from} fragment into natural, idiomatic ${to} that fits the page's context, using neighbouring fragments to resolve ambiguity. Render idioms by meaning, not word for word.${to === "German" ? " Use the polite Sie form unless the page clearly addresses the reader informally." : ""}
+Leave fragments that are already ${to}, plus names, brands, code, numbers and URLs, unchanged.
+Some fragments contain numbered markers like <a0>…</a0>, which wrap words that are bold or linked on the page. Keep every marker exactly once, in ascending order (a0 before a1…), wrapped around the ${to} words that correspond to the ${from} words it wrapped; keep &amp; &lt; &gt; escapes as they are.
 Return exactly one output per input fragment, in the same order. Never merge, split, drop, or annotate fragments.
 Respond only with JSON of the form {"translations": ["...", "..."]}.`;
 
-async function geminiTranslate(texts, settings, pageTitle) {
+async function geminiTranslate(texts, settings, pageTitle, target = "en") {
+  const from = target === "de" ? "English" : "German";
   const res = await geminiFetch(settings.translateModel || GT_DEFAULTS.translateModel, "generateContent", {
-    systemInstruction: { parts: [{ text: TRANSLATE_SYSTEM }] },
+    systemInstruction: { parts: [{ text: translateSystem(from, LANG_NAME[target]) }] },
     contents: [{ role: "user", parts: [{ text: JSON.stringify({ page_title: pageTitle || "", fragments: texts }) }] }],
     generationConfig: { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "LOW" } }
   }, settings.geminiKey);
@@ -97,22 +99,24 @@ async function geminiTranslate(texts, settings, pageTitle) {
 }
 
 // ---------------------------------------------------------------- translate dispatcher
-async function translate(texts, { force = false, pageTitle = "", source = "auto" } = {}) {
+async function translate(texts, { force = false, pageTitle = "", source = "auto", target = "en" } = {}) {
   const settings = await getSettings();
   const engine = settings.engine;
-  source = source === "de" ? "de" : "auto";
+  target = target === "de" ? "de" : "en";
+  source = (source === "de" || source === "en") && source !== target ? source : "auto";
+  const key = (t) => `${engine}|${source}>${target}|${t}`;
   const results = new Array(texts.length);
   const missing = [];
   texts.forEach((t, i) => {
-    const hit = cache.get(`${engine}|${source}|${t}`);
+    const hit = cache.get(key(t));
     if (hit && !force) results[i] = hit; else missing.push(i);
   });
   if (missing.length) {
     const toSend = missing.map((i) => texts[i]);
-    const got = engine === "gemini" ? await geminiTranslate(toSend, settings, pageTitle) : await googleTranslate(toSend, source);
+    const got = engine === "gemini" ? await geminiTranslate(toSend, settings, pageTitle, target) : await googleTranslate(toSend, source, target);
     missing.forEach((idx, j) => {
       results[idx] = got[j];
-      cachePut(`${engine}|${source}|${texts[idx]}`, got[j]);
+      cachePut(key(texts[idx]), got[j]);
     });
   }
   return results;
@@ -123,10 +127,14 @@ const EXPLAIN_SYSTEM = `You help an English speaker understand German text they 
 When given a German passage, start with an accurate, natural English translation (in bold), then explain whatever a reader would need: idioms and figurative meaning, tone and formality (du/Sie), cultural or legal/bureaucratic context, ambiguous words, and notable grammar. Point out where a machine translation is misleading.
 Be concise and concrete; use short bullet points. Answer follow-up questions directly. Use simple Markdown (bold, bullets, \`code\`), no tables.`;
 
+const EXPLAIN_SYSTEM_EN_DE = `You help an English speaker who is learning German. They give you English text from a web page, often with a machine translation into German.
+Start with an accurate, natural German translation (in bold), then explain what a learner would need: word choice and alternatives, gender and case of key nouns, verb forms and word order, separable verbs, formality (du/Sie), and phrases that don't translate word for word. Point out where the machine translation is wrong or unnatural.
+Be concise and concrete; use short bullet points. Answer follow-up questions directly. Use simple Markdown (bold, bullets, \`code\`), no tables.`;
+
 async function streamExplain(port, payload, abort) {
   const settings = await getSettings();
   const res = await geminiFetch(settings.explainModel || GT_DEFAULTS.explainModel, "streamGenerateContent", {
-    systemInstruction: { parts: [{ text: EXPLAIN_SYSTEM }] },
+    systemInstruction: { parts: [{ text: payload.direction === "en-de" ? EXPLAIN_SYSTEM_EN_DE : EXPLAIN_SYSTEM }] },
     contents: payload.messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
     generationConfig: { thinkingConfig: { thinkingLevel: "LOW" } }
   }, settings.geminiKey, abort.signal);
@@ -169,7 +177,7 @@ chrome.runtime.onConnect.addListener((port) => {
 // ---------------------------------------------------------------- messages
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === "translate") {
-    translate(msg.texts, { force: msg.force, pageTitle: msg.pageTitle, source: msg.source })
+    translate(msg.texts, { force: msg.force, pageTitle: msg.pageTitle, source: msg.source, target: msg.target })
       .then((results) => sendResponse({ ok: true, results }))
       .catch((e) => sendResponse({ ok: false, error: e.message }));
     return true;

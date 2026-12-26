@@ -1,6 +1,6 @@
-# German → English Live Translator
+# German ⇄ English Live Translator
 
-A Chrome extension that translates German web pages into English **as you browse and keeps translating as the page changes**. It also shows **German and English subtitles together on YouTube**. Hover or click any translated line to see the original German, and select any text for an explanation of idioms, tone and grammar.
+A Chrome extension that translates German web pages into English (or English pages into German) **as you browse and keeps translating as the page changes**. It also shows **German and English subtitles together on YouTube**. Hover or click any translated line to see the original German, and select any text for an explanation of idioms, tone and grammar.
 
 Everything is free: page translation needs no key, and explanations use Gemini's free tier.
 
@@ -32,7 +32,10 @@ Chrome's built-in translator often misses parts of a page: text that loads later
 | ![Hover tooltip](docs/screenshots/hover-original.png) | ![Line switched back to German](docs/screenshots/click-to-german.png) |
 
 - **Hover** any translated text and the German original of that sentence appears just above it.
-- **Click** a line to switch it back to German in place (blue tint). Click again for English. Links and buttons still work normally, and double-clicking to select a word doesn't switch.
+- **Click** a line to switch it back to German in place (blue tint). Click again for English. This works on links too: clicking a translated link shows the original instead of opening it. To open the link, **⌥ Option/Alt-click** it, or **⌘/Ctrl-click** to open it in a new tab. If you'd rather links open on a normal click, turn off *"…also on links"*, and ⌥/Alt-click then shows the original. Buttons and form fields work normally, and double-clicking to select a word doesn't switch.
+
+### English → German
+Switch the direction in the popup (**DE → EN / EN → DE**) to translate English pages into German, for example while you're learning German. Hover, click and Explain all work the same way. In this direction Explain covers German word choice, gender and case, word order and formality. If *Auto-translate* is on, every English page gets translated, so you may prefer to turn it off and start translation per page or per site.
 
 ### Explain and ask questions (free Gemini key)
 Select any text and click **Explain** (or press **Alt+Shift+E**, or right-click). A side panel shows the original German, a translation, and an explanation of idioms, formality (du/Sie), context and grammar. You can ask follow-up questions in the same panel.
@@ -54,6 +57,7 @@ On videos with German captions, both languages are shown stacked on the video, i
 
 - Floating pill on German pages: click to pause or resume
 - **Alt+Shift+T** start/stop · **Alt+Shift+E** explain selection (change at `chrome://extensions/shortcuts`)
+- Direction **DE → EN / EN → DE**
 - Per-site **Auto / Always / Never**
 - Toggles for highlight, hover, click-to-switch, YouTube subtitles and lazy mode
 - Works in iframes
